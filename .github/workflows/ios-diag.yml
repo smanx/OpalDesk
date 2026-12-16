@@ -1,0 +1,62 @@
+name: OpalCast iOS Diagnose
+
+on:
+  push:
+    tags:
+      - 'diag-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  diagnose:
+    name: Diagnose iOS build
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install XcodeGen
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen || true
+          xcodegen --version
+
+      - name: Build (capture errors)
+        working-directory: ios/OpalCast-iOS
+        shell: bash
+        run: |
+          chmod +x scripts/sync-frontend.sh scripts/build-ipa.sh
+          set +e
+          ./scripts/build-ipa.sh "0.3.0" "1" 2>&1 | tee /tmp/opal-build.log
+          echo "BUILD_RC=${PIPESTATUS[0]}" | tee -a /tmp/opal-build.log
+          exit 0
+
+      - name: Publish log as check run
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = 'NO LOG CAPTURED';
+            try { log = fs.readFileSync('/tmp/opal-build.log', 'utf8'); } catch (e) {}
+            const lines = log.split('\n');
+            const keep = lines.filter(l => /error:|warning:.*swift|FAILED|BUILD_RC|BUILD FAILED|\.swift:[0-9]+|note:/i.test(l));
+            const tail = lines.slice(-40);
+            const filtered = [...new Set([...keep, ...tail])].join('\n');
+            await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'iOS Diagnostic Build Log',
+              head_sha: context.sha,
+              status: 'completed',
+              conclusion: 'neutral',
+              output: {
+                title: 'iOS compile errors',
+                summary: 'filtered errors + tail',
+                text: '```\n' + filtered.slice(0, 12000) + '\n```'
+              }
+            });
