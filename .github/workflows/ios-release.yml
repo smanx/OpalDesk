@@ -71,15 +71,20 @@ jobs:
           echo "BUILD_RC=$rc" | tee -a /tmp/opalcast-build.log
           exit $rc
 
-      - name: Dump build log on failure
-        if: failure()
+      - name: Dump build log (always)
+        if: always()
         shell: bash
         run: |
           git config user.name "OpalCast CI"
           git config user.email "opalcast@example.com"
-          cp /tmp/opalcast-build.log ./ios-build-log.txt
+          if [[ -f /tmp/opalcast-build.log ]]; then
+            cp /tmp/opalcast-build.log ./ios-build-log.txt
+          else
+            echo "NO BUILD LOG CAPTURED" > ./ios-build-log.txt
+          fi
+          echo "CONCLUSION=${{ job.status }}" >> ./ios-build-log.txt
           git add -f ./ios-build-log.txt
-          git commit -m "ci: dump failed iOS build log" || echo "nothing to commit"
+          git commit -m "ci: dump iOS build log (${{ job.status }})" || echo "nothing to commit"
           git push -f origin HEAD:ci-debug-log || echo "log push skipped"
 
       - name: Upload artifact
