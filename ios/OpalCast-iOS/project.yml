@@ -23,7 +23,7 @@ targets:
     settings:
       groups: [common]
     sources:
-      - path: OpalCast
+      - OpalCast
     info:
       properties:
         CFBundleDisplayName: OpalCast

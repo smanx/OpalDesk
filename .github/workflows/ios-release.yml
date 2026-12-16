@@ -38,7 +38,12 @@ jobs:
         run: xcode-select -p && xcodebuild -version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          curl -fsSL --max-time 180 -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -o /tmp/xcodegen.zip -d /usr/local/bin
+          chmod +x /usr/local/bin/xcodegen
+          xcodegen --version
 
       - name: Resolve version and tag
         id: meta
