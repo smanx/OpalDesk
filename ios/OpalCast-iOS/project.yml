@@ -53,7 +53,7 @@ targets:
           UIApplicationSupportsMultipleScenes: NO
 
   OpalCastTests:
-    type: unit-test-bundle
+    type: bundle.unit-test
     platform: iOS
     deploymentTarget: "17.0"
     settings:
