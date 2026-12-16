@@ -19,8 +19,6 @@ struct TrustPrompt: Identifiable {
     let full: String
     let short: String
     let title: String
-    let host: String
-    let port: UInt16
     let callback: (Bool) -> Void
 }
 
@@ -272,4 +270,3 @@ private struct ManualConnectView: View {
         }
     }
 }
-```
