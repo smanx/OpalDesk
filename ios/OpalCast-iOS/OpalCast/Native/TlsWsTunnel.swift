@@ -100,7 +100,7 @@ public final class TlsWsTunnel: @unchecked Sendable {
         // 关闭旧隧道（指纹变更时）。
         let stale = lock.withLock { () -> [ActiveTunnel] in
             let old = Array(tunnels.values).filter { $0.fingerprint != pin }
-            tunnels = tunnels.filter { $0.fingerprint == pin }
+            tunnels = tunnels.filter { $0.value.fingerprint == pin }
             return old
         }
         stale.forEach { $0.listener.cancel() }

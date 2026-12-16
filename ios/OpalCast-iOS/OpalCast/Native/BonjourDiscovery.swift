@@ -100,7 +100,14 @@ extension BonjourDiscovery: NetServiceBrowserDelegate {
 extension BonjourDiscovery: NetServiceDelegate {
     public func netServiceDidResolveAddress(_ sender: NetService) {
         guard isCurrent(sender) else { return }
-        let txt = sender.txtRecordDictionary() ?? [:]
+        // txtRecordDictionary() 在较新 SDK 中不可用；改用 txtRecordData + dictionary(fromTXTRecord:)
+        let txt: [String: String]
+        if let txtData = sender.txtRecordData(),
+           let raw = NetService.dictionary(fromTXTRecord: txtData) as? [String: Data] {
+            txt = raw.mapValues { String(data: $0, encoding: .utf8) ?? "" }
+        } else {
+            txt = [:]
+        }
         let address = Self.preferredIPv4(from: sender.addresses)
         let device = DiscoveredDevice(
             serviceName: sender.name,
