@@ -19,6 +19,14 @@ if [[ "${SKIP_SYNC:-0}" != "1" ]]; then
   ./scripts/sync-frontend.sh
 fi
 
+# XcodeGen 的 folder 资源在目录为空时会报
+# "Decoding failed at path: Nothing found"。确保 cast 目录至少有一个文件。
+CAST_DIR="$PROJECT_DIR/OpalCast/Resources/cast"
+mkdir -p "$CAST_DIR"
+if [[ -z "$(ls -A "$CAST_DIR" 2>/dev/null)" ]]; then
+  echo '<!doctype html><meta charset="utf-8"><title>OpalCast</title><body>OpalCast</body>' > "$CAST_DIR/index.html"
+fi
+
 # 2) 生成 Xcode 工程
 xcodegen generate
 
