@@ -24,14 +24,18 @@ jobs:
 
       - name: Install XcodeGen
         run: |
-          export HOMEBREW_NO_AUTO_UPDATE=1
-          export HOMEBREW_NO_INSTALL_FROM_API=1
-          brew install xcodegen || {
-            echo "brew install failed, trying direct binary download"
-            curl -fsSL -o /tmp/xcodegen.zip \
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            if command -v brew >/dev/null 2>&1; then
+              HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen || true
+            fi
+          fi
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            echo "downloading xcodegen binary directly"
+            curl -fsSL --max-time 120 -o /tmp/xcodegen.zip \
               https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
             unzip -o /tmp/xcodegen.zip -d /usr/local/bin
-          }
+          fi
+          chmod +x /usr/local/bin/xcodegen 2>/dev/null || true
           xcodegen --version
 
       - name: Build IPA
