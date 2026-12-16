@@ -1,6 +1,9 @@
 name: OpalCast iOS Diagnose
 
 on:
+  push:
+    tags:
+      - 'diag-*'
   workflow_dispatch:
 
 permissions:
