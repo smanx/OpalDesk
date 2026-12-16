@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   diagnose:
@@ -25,40 +25,30 @@ jobs:
       - name: Install XcodeGen
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            if command -v brew >/dev/null 2>&1; then
-              HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen || true
-            fi
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen || true
           fi
           if ! command -v xcodegen >/dev/null 2>&1; then
             echo "downloading xcodegen binary directly"
-            curl -fsSL --max-time 120 -o /tmp/xcodegen.zip \
+            curl -fsSL --max-time 180 -o /tmp/xcodegen.zip \
               https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
             unzip -o /tmp/xcodegen.zip -d /usr/local/bin
+            chmod +x /usr/local/bin/xcodegen 2>/dev/null || true
           fi
-          chmod +x /usr/local/bin/xcodegen 2>/dev/null || true
           xcodegen --version
 
-      - name: Build IPA
+      - name: Build IPA (capture real result)
         working-directory: ios/OpalCast-iOS
         shell: bash
         run: |
           chmod +x scripts/sync-frontend.sh scripts/build-ipa.sh
           set +e
-          ./scripts/build-ipa.sh "0.1.4" "1" 2>&1 | tee /tmp/opalcast-build.log
+          ./scripts/build-ipa.sh "0.1.7" "1" 2>&1 | tee /tmp/opalcast-build.log
           echo "BUILD_RC=${PIPESTATUS[0]}" | tee -a /tmp/opalcast-build.log
           exit 0
 
-      - name: Push build log
-        if: always()
-        shell: bash
-        run: |
-          git config user.name "OpalCast CI"
-          git config user.email "opalcast@example.com"
-          if [[ -f /tmp/opalcast-build.log ]]; then
-            cp /tmp/opalcast-build.log ./ios-build-log.txt
-          else
-            echo "NO LOG CAPTURED" > ./ios-build-log.txt
-          fi
-          git add -f ./ios-build-log.txt
-          git commit -m "ci: iOS diagnosis log" || echo "nothing to commit"
-          git push -f origin HEAD:ci-debug-log
+      - name: Upload diagnostic log
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-diagnostic-log
+          path: /tmp/opalcast-build.log
+          if-no-files-found: warn
