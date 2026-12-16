@@ -80,7 +80,7 @@ public struct DiscoveredDevice: Sendable, Equatable, Identifiable, Hashable {
 }
 
 /// 连接目标：已发现设备、手动输入地址，或最近一次连接。
-public enum ConnectionTarget: Sendable, Equatable, Identifiable {
+public enum ConnectionTarget: Sendable, Equatable, Identifiable, Hashable {
     case discovered(DiscoveredDevice)
     case manual(host: String, port: UInt16, name: String?)
     case trusted(TrustedDevice)
@@ -91,6 +91,12 @@ public enum ConnectionTarget: Sendable, Equatable, Identifiable {
         case .manual(let host, let port, _): return "manual:\(host):\(port)"
         case .trusted(let device): return "trusted:" + device.id
         }
+    }
+
+    /// navigationDestination(item:) 要求 D: Hashable。关联值中的 TrustedDevice
+    /// 并非 Hashable，因此基于唯一 id 手动实现，避免强制所有关联值 Hashable。
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
 
     public var displayName: String {
