@@ -1,0 +1,48 @@
+name: OpalCast iOS Diagnose
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diagnose:
+    name: Diagnose iOS build
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Show Xcode
+        run: xcode-select -p && xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build IPA
+        working-directory: ios/OpalCast-iOS
+        shell: bash
+        run: |
+          chmod +x scripts/sync-frontend.sh scripts/build-ipa.sh
+          set +e
+          ./scripts/build-ipa.sh "0.1.4" "1" 2>&1 | tee /tmp/opalcast-build.log
+          echo "BUILD_RC=${PIPESTATUS[0]}" | tee -a /tmp/opalcast-build.log
+          exit 0
+
+      - name: Push build log
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "OpalCast CI"
+          git config user.email "opalcast@example.com"
+          if [[ -f /tmp/opalcast-build.log ]]; then
+            cp /tmp/opalcast-build.log ./ios-build-log.txt
+          else
+            echo "NO LOG CAPTURED" > ./ios-build-log.txt
+          fi
+          git add -f ./ios-build-log.txt
+          git commit -m "ci: iOS diagnosis log" || echo "nothing to commit"
+          git push -f origin HEAD:ci-debug-log
