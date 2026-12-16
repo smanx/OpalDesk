@@ -39,10 +39,7 @@ jobs:
 
       - name: Install XcodeGen
         run: |
-          curl -fsSL --max-time 180 -o /tmp/xcodegen.zip \
-            https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
-          unzip -o /tmp/xcodegen.zip -d /usr/local/bin
-          chmod +x /usr/local/bin/xcodegen
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen --version
 
       - name: Resolve version and tag
