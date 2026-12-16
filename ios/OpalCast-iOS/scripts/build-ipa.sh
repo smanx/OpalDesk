@@ -22,29 +22,36 @@ fi
 # 2) 生成 Xcode 工程
 xcodegen generate
 
-# 3) 准备签名（可选）
-EXTRA_ARGS=()
+# 3) 准备签名（可选）。任何签名准备失败都会自动回退到未签名 IPA，
+# 保证 CI 始终能产出可安装（需重签）的产物，而不是整条流水线中断。
+SIGNED=0
 if [[ -n "${IOS_P12_BASE64:-}" && -n "${IOS_P12_PASSWORD:-}" ]]; then
+  set +e
   KEYCHAIN_PATH="$RUNNER_TEMP/opalcast-signing.keychain-db"
   KEYCHAIN_PASSWORD="${IOS_KEYCHAIN_PASSWORD:-opalcast-ci}"
   P12="$RUNNER_TEMP/opalcast.p12"
-  echo "$IOS_P12_BASE64" | base64 --decode > "$P12"
-
-  security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-  security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-  security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-  security import "$P12" -k "$KEYCHAIN_PATH" -P "$IOS_P12_PASSWORD" \
-    -T /usr/bin/codesign -T /usr/bin/security >/dev/null
-  security set-key-partition-list -S apple-tool:,apple:,codesign: \
-    -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" >/dev/null
-  security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
-
-  if [[ -n "${IOS_PROVISIONING_PROFILE_BASE64:-}" ]]; then
-    PP_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/opalcast.mobileprovision"
-    mkdir -p "$(dirname "$PP_PATH")"
-    echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+  if echo "$IOS_P12_BASE64" | base64 --decode > "$P12" 2>/dev/null \
+    && security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" \
+    && security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH" \
+    && security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" \
+    && security import "$P12" -k "$KEYCHAIN_PATH" -P "$IOS_P12_PASSWORD" \
+         -T /usr/bin/codesign -T /usr/bin/security >/dev/null 2>&1 \
+    && security set-key-partition-list -S apple-tool:,apple:,codesign: \
+         -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" >/dev/null 2>&1; then
+    SIGNED=1
+    if [[ -n "${IOS_PROVISIONING_PROFILE_BASE64:-}" ]]; then
+      PP_PATH="$HOME/Library/MobileDevice/Provisioning Profiles/opalcast.mobileprovision"
+      mkdir -p "$(dirname "$PP_PATH")"
+      echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH" 2>/dev/null || true
+    fi
+  else
+    echo "警告: 签名密钥准备失败，回退到未签名 IPA。" >&2
   fi
+  set -e
+fi
 
+EXTRA_ARGS=()
+if [[ "$SIGNED" == "1" ]]; then
   EXTRA_ARGS+=(
     CODE_SIGNING_ALLOWED=YES
     CODE_SIGNING_REQUIRED=YES
@@ -54,7 +61,7 @@ if [[ -n "${IOS_P12_BASE64:-}" && -n "${IOS_P12_PASSWORD:-}" ]]; then
     PROVISIONING_PROFILE_SPECIFIER="${IOS_PROVISIONING_PROFILE_SPECIFIER:-}"
   )
 else
-  echo "未检测到签名密钥，构建未签名 IPA（安装时需重签）。"
+  echo "构建未签名 IPA（安装时需用 Sideloadly/AltStore 重签）。"
   EXTRA_ARGS+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
 fi
 
