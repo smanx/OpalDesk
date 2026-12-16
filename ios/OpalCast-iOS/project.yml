@@ -1,0 +1,64 @@
+name: OpalCast
+options:
+  bundleIdPrefix: io.github.lengsukq
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settingGroups:
+  common:
+    SWIFT_VERSION: "5.10"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_PREVIEWS: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    INFOPLIST_KEY_CFBundleShortVersionString: "$(MARKETING_VERSION)"
+    INFOPLIST_KEY_CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+
+targets:
+  OpalCast:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    settings:
+      groups: [common]
+    sources:
+      - path: OpalCast
+        excludes:
+          - "Resources/cast/**"
+    resources:
+      - path: OpalCast/Resources/cast
+        type: folder
+    info:
+      properties:
+        CFBundleDisplayName: OpalCast
+        CFBundleIdentifier: io.github.lengsukq.opalcast.ios
+        UILaunchScreen: {}
+        LTScreenNeedFullScreen: YES
+        NSLocalNetworkUsageDescription: "OpalCast 需要访问局域网才能发现并连接你的 OpalDesk 主机。"
+        NSBonjourServices:
+          - _opaldesk._tcp
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: NO
+          NSAllowsLocalNetworking: YES
+          NSExceptionDomains:
+            127.0.0.1:
+              NSAllowsArbitraryLoads: YES
+            localhost:
+              NSAllowsArbitraryLoads: YES
+        ITSAppUsesNonExemptEncryption: NO
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: NO
+
+  OpalCastTests:
+    type: unit-test-bundle
+    platform: iOS
+    deploymentTarget: "17.0"
+    settings:
+      groups: [common]
+    sources:
+      - path: OpalCastTests
+    dependencies:
+      - target: OpalCast
