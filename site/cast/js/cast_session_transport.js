@@ -116,9 +116,15 @@ export async function ensureDesktopTlsTunnel(app, host, port, wsPath, explicitPi
   if (evalRes.status === 'mismatch') {
     throw new Error(t('cast.errCertMismatch', { expected: evalRes.expectedShort, actual: evalRes.actualShort }));
   }
+  // iOS 原生客户端：授权由被控端（主机）弹出请求并确认，控制端不再弹 TOFU 信任框。
+  // 这里静默记录探测到的证书指纹仅用于 TLS pin（防连到假冒主机），authToken 留空，
+  // 这样主机侧 verifyToken 返回 needsApproval，必然走 requestAndAwait 弹授权请求。
+  const isIosNative = app.desktop.runtimeInfo?.platform === 'ios';
   if (evalRes.status === 'tofu_required' || evalRes.status === 'changed') {
-    const ok = await promptTofuConfirmation(app, host, port, evalRes);
-    if (!ok) return null;
+    if (!isIosNative) {
+      const ok = await promptTofuConfirmation(app, host, port, evalRes);
+      if (!ok) return null;
+    }
     await app.desktop.upsertTrustedDevice({
       host,
       port,
@@ -281,7 +287,10 @@ export async function openCastWebSocket(app, wsUrl, host, port, isUsb, audioOver
   });
 
   const reqSpec = computeInitialStreamSpec(app);
-  let savedToken = isUsb
+  // iOS 原生客户端：授权权在被控端（主机）。即便本地信任库留有历史 token 也不带上，
+  // 确保主机 verifyToken 返回 needsApproval，每次都弹出连接请求让用户确认。
+  const isIosNativeHello = app.desktop.runtimeInfo?.platform === 'ios';
+  let savedToken = isUsb || isIosNativeHello
     ? ''
     : (app.desktop.enabled
         ? app.desktop.getTrustedToken(app.activeVerifiedFingerprint)
