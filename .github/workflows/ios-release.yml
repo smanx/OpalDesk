@@ -65,27 +65,7 @@ jobs:
           IOS_PROVISIONING_PROFILE_SPECIFIER: ${{ secrets.IOS_PROVISIONING_PROFILE_SPECIFIER }}
         run: |
           chmod +x scripts/sync-frontend.sh scripts/build-ipa.sh
-          set +e
-          ./scripts/build-ipa.sh "${{ steps.meta.outputs.version }}" "${{ github.run_number }}" 2>&1 | tee /tmp/opalcast-build.log
-          rc=${PIPESTATUS[0]}
-          echo "BUILD_RC=$rc" | tee -a /tmp/opalcast-build.log
-          exit $rc
-
-      - name: Dump build log (always)
-        if: always()
-        shell: bash
-        run: |
-          git config user.name "OpalCast CI"
-          git config user.email "opalcast@example.com"
-          if [[ -f /tmp/opalcast-build.log ]]; then
-            cp /tmp/opalcast-build.log ./ios-build-log.txt
-          else
-            echo "NO BUILD LOG CAPTURED" > ./ios-build-log.txt
-          fi
-          echo "CONCLUSION=${{ job.status }}" >> ./ios-build-log.txt
-          git add -f ./ios-build-log.txt
-          git commit -m "ci: dump iOS build log (${{ job.status }})" || echo "nothing to commit"
-          git push -f origin HEAD:ci-debug-log || echo "log push skipped"
+          ./scripts/build-ipa.sh "${{ steps.meta.outputs.version }}" "${{ github.run_number }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
