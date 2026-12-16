@@ -25,6 +25,7 @@ targets:
     sources:
       - OpalCast
     info:
+      path: OpalCast/Resources/Info.plist
       properties:
         CFBundleDisplayName: OpalCast
         CFBundleIdentifier: io.github.lengsukq.opalcast.ios
