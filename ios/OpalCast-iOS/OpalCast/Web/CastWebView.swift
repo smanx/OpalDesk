@@ -34,6 +34,11 @@ struct CastWebView: UIViewRepresentable {
         webView.backgroundColor = UIColor(red: 0.04, green: 0.05, blue: 0.09, alpha: 1)
 
         bridge.attach(webView: webView)
+        // 前端连接失败事件转发给当前 CastView 的 onError，确保 stage 视图也能看到错误。
+        let coordinator = context.coordinator
+        bridge.onConnectionError = { message in
+            coordinator.owner.onError?(message)
+        }
 
         var components = URLComponents(string: "\(OpalCastConfig.localScheme)://\(OpalCastConfig.localHost)/index.html")!
         if !queryItems.isEmpty { components.queryItems = queryItems }

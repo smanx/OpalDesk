@@ -369,6 +369,15 @@ export async function openCastWebSocket(app, wsUrl, host, port, isUsb, audioOver
       throw new Error('HELLO was not sent');
     }
     app.connected = true;
+    // 认证超时保护：本地隧道 WS 总是能连上，但主机不可达时永远收不到 AUTH_RESULT，
+    // 界面会卡在空白 stage。这里限时未认证则主动断开并报错。
+    clearTimeout(app._authTimer);
+    app._authTimer = setTimeout(() => {
+      if (app.ws === ws && !app.authenticated) {
+        app.diagnostics?.log('E', 'Transport', 'AUTH_RESULT timeout');
+        disconnectCast(app, t('cast.errWsHandshake'));
+      }
+    }, 9000);
   };
 
   ws.onopen = () => sendHello().catch((err) => {
@@ -604,6 +613,8 @@ export async function sendDroppedFiles(app, files) {
 }
 
 export function disconnectCast(app, reasonMessage = '') {
+  clearTimeout(app._authTimer);
+  app._authTimer = null;
   app.hevcFallbackInProgress = false;
   // Flush held input while the authenticated transport can still deliver releases.
   app.input.setEnabled(false);
@@ -661,6 +672,8 @@ export function disconnectCast(app, reasonMessage = '') {
 }
 
 export function teardownCastSocket(app) {
+  clearTimeout(app._authTimer);
+  app._authTimer = null;
   app.hevcFallbackInProgress = false;
   app.fileBrowserClient?.reset(t('cast.errDisconnected'));
   if (app.fileBrowserClient && app.fileBrowser?.client === app.fileBrowserClient) app.fileBrowser.clearSessionCaches?.();

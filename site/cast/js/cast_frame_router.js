@@ -128,6 +128,8 @@ export function handleDownlinkFrame(app, frame) {
         return;
       }
       app.authenticated = true;
+      clearTimeout(app._authTimer);
+      app._authTimer = null;
       app.authenticatedDeviceFingerprint = String(auth.certFingerprint || '').toLowerCase();
       $('approvalOverlay').hidden = true;
       if ($('reversePairingCard')) $('reversePairingCard').hidden = true;

@@ -18,6 +18,9 @@ public final class NativeBridge: NSObject, WKScriptMessageHandler, @unchecked Se
 
     private let prefsKey = "opalcast-ios-prefs-v1"
 
+    /// 前端连接失败时通过 emit 事件回传，由 CastWebView 转成原生错误提示。
+    public var onConnectionError: ((String) -> Void)?
+
     public init(trustStore: TrustStore, discovery: BonjourDiscovery, tunnel: TlsWsTunnel) {
         self.trustStore = trustStore
         self.discovery = discovery
@@ -52,6 +55,16 @@ public final class NativeBridge: NSObject, WKScriptMessageHandler, @unchecked Se
             }
         case "emit":
             if let event = body["event"] as? String {
+                // 前端把连接失败原因回传，让原生层在 stage 视图也能显示错误。
+                if event == "opaldesk:native-connection-error" {
+                    let message = (body["payload"] as? [String: Any])?["message"] as? String
+                        ?? (body["payload"] as? String)
+                        ?? "连接失败"
+                    DispatchQueue.main.async { [weak self] in
+                        self?.onConnectionError?(message)
+                    }
+                    return
+                }
                 sendEvent(name: event, payload: body["payload"])
             }
         default:

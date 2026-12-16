@@ -474,6 +474,7 @@ class OpalCastWebApp extends CastAppEvents {
     const deviceName = params.get('deviceName') || '';
     const pin = params.get('pin') || '';
     const fp = params.get('fp') || '';
+    const autoconnect = params.get('autoconnect') === '1';
     const sessionCode = hashParams.get('code') || '';
     if (fp) this.explicitCertPin = fp;
     if (sessionCode) {
@@ -524,6 +525,12 @@ class OpalCastWebApp extends CastAppEvents {
       this.standalone.applyInitialStandalonePin(pin === '1');
       this.standalone.syncStandaloneToolbarPrefsUi();
       if (host) { setTimeout(() => this.startCastConnection(), 200); return; }
+    }
+    // 原生客户端（iOS/Android）在跳转前已完成主机可达性验证，传 autoconnect=1
+    // 让页面加载后自动建立投屏连接并显示画面，而不是停在 lobby 等待二次点击。
+    if (autoconnect && host && this.sessionRole === SESSION_ROLE_DESKTOP) {
+      setTimeout(() => this.startCastConnection(), 200);
+      return;
     }
     if (mode === 'activate') {
       this.selectLobbyTab('activate');
@@ -653,7 +660,17 @@ class OpalCastWebApp extends CastAppEvents {
     const box = $('castErrorBox');
     box.hidden = !msg;
     box.textContent = msg || '';
-    if (msg) this.diagnostics?.log('W', 'Cast', msg);
+    if (msg) {
+      this.diagnostics?.log('W', 'Cast', msg);
+      // 回传原生层：stage 视图会隐藏 lobby，lobby 里的 castErrorBox 用户看不到。
+      // 让 iOS/Android 原生客户端用系统弹窗显示同一错误。
+      try {
+        const tauri = globalThis.window?.__TAURI__;
+        if (tauri?.event?.emit) {
+          tauri.event.emit('opaldesk:native-connection-error', { message: msg });
+        }
+      } catch (_) {}
+    }
   }
 
   showBrowserWarn(msg) {

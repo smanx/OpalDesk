@@ -18,6 +18,9 @@ struct CastView: View {
             items.append(URLQueryItem(name: "fp", value: pin))
         }
         items.append(URLQueryItem(name: "role", value: "desktop"))
+        // 原生层已在跳转前完成主机可达性验证，这里让前端加载后立即自动建连并显示画面，
+        // 而不是停在大厅要求用户再点一次“开始投屏”。
+        items.append(URLQueryItem(name: "autoconnect", value: "1"))
         return items
     }
 
