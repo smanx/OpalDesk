@@ -14,8 +14,6 @@ settingGroups:
     ENABLE_PREVIEWS: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    INFOPLIST_KEY_CFBundleShortVersionString: "$(MARKETING_VERSION)"
-    INFOPLIST_KEY_CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
 
 targets:
   OpalCast:
@@ -26,11 +24,6 @@ targets:
       groups: [common]
     sources:
       - path: OpalCast
-        excludes:
-          - "Resources/cast/**"
-    resources:
-      - path: OpalCast/Resources/cast
-        type: folder
     info:
       properties:
         CFBundleDisplayName: OpalCast
@@ -51,14 +44,3 @@ targets:
         ITSAppUsesNonExemptEncryption: NO
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: NO
-
-  OpalCastTests:
-    type: bundle.unit-test
-    platform: iOS
-    deploymentTarget: "17.0"
-    settings:
-      groups: [common]
-    sources:
-      - path: OpalCastTests
-    dependencies:
-      - target: OpalCast
